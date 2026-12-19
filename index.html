@@ -261,10 +261,10 @@ body::before,body::after{content:"";position:fixed;bottom:0;z-index:-1;pointer-e
 .verse{font-size:clamp(.9rem,2vw,1.05rem)!important;line-height:1.45!important;max-width:34ch!important;margin-top:4px!important}
 }
 @media(max-width:600px){
-.head{align-content:start!important;padding:calc((var(--bh) - 2.6rem)/2) 12px 8px!important}
-.head h1{font-size:clamp(1.45rem,6.2vw,1.9rem)!important;line-height:1.05!important}
-.head p{font-size:clamp(.78rem,3.3vw,.92rem)!important;line-height:1.2!important;margin-top:0!important}
-.verse{font-size:.82rem!important;line-height:1.4!important;max-width:30ch!important;margin-top:calc((var(--bh) - 2.6rem)/2)!important}
+.head{align-content:center!important;padding:0 12px!important}
+.head h1{font-size:clamp(1.9rem,9.2vw,2.6rem)!important;line-height:1.05!important}
+.head p{font-size:clamp(.82rem,3.6vw,1rem)!important;line-height:1.2!important;margin-top:2px!important}
+.verse{display:none!important}
 body.reading .head{min-height:var(--bh)!important}
 .wrap{padding:22px 14px 16px}
 .nav{padding:6px 10px;gap:2px}
@@ -294,7 +294,7 @@ body.reading .head{min-height:var(--bh)!important}
 </nav>
 <main class="wrap"><div class="cols"><div>
   <div class="grid" id="feat"></div>
-  <section class="box" id="lbox"><h2 id="lt">Thơ mới</h2><div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>
+  <section class="box" id="lbox"><h2 id="lt">Mới nhất</h2><div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>
   <p id="empty" hidden>Chưa có bài viết nào. Mời bạn quay lại sau.</p>
 </div><aside>
   <section class="box" id="topbox"><h2>Xem nhiều nhất</h2><div id="top"></div></section>
@@ -564,7 +564,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
       $("#lt").textContent = "Kết quả tìm kiếm (" + m.length + ")";
       m.forEach(p => list.append(row(p))); if (!m.length) list.append(el("p", 0, "Không tìm thấy bài nào."));
     } else {
-      $("#lt").textContent = "Thơ mới";
+      $("#lt").textContent = "Mới nhất";
       let prev = 0;
       all.forEach(p => { prev = +p.bg || (prev ? 3 - prev : 1); const c = cardEl(p, true, prev); c.onclick = () => openPost(p); feat.append(c); });
       byNew().filter(p => Date.now() - p.created <= 5 * 864e5).forEach(p => list.append(row(p)));
