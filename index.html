@@ -288,15 +288,18 @@ body.reading .head{min-height:var(--bh)!important}
 .ccard:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.14)}
 .ccard h3{margin:4px 0;font:700 1.55rem/1.2 "Dancing Script",cursive;color:var(--ink)}
 .ccard small{display:block;opacity:.75}.ccard .ctype{color:var(--seal);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem;opacity:1}
-#cgTitle{font:700 clamp(2rem,5vw,2.8rem)/1.15 "Dancing Script",cursive;text-align:center;margin:8px 0 0}
+#cgTitle,#agTitle{font:700 clamp(2rem,5vw,2.8rem)/1.15 "Dancing Script",cursive;text-align:center;margin:8px 0 0}
 .cintro{max-width:62ch;margin:0 auto 18px;text-align:justify;font-style:italic;opacity:.9}
 #cgList .li{animation:none}
+.agh{font:700 1.7rem "Dancing Script",cursive;margin:22px 0 10px;padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--gold) 70%,transparent)}
+.agh[hidden]{display:none}
+@media(max-width:600px){.nav a,.nb{padding:6px 7px!important;font-size:.95rem!important}}
 </style>
 </head>
 <body>
 <header class="head" id="head"><h1 id="siteTitle"></h1><p id="tagline"></p><div class="verse" id="verse" title="Mở bài thơ này"></div></header>
 <nav class="nav" id="nav" aria-label="Điều hướng">
-  <a href="#" id="home">Trang chủ</a><button class="nb" id="rnd">Đọc ngẫu nhiên</button><span class="sp"></span>
+  <a href="#" id="home">Trang chủ</a><a href="#tat-ca" id="navAll">Tất cả</a><button class="nb" id="rnd">Đọc ngẫu nhiên</button><span class="sp"></span>
   <input id="q" type="search" placeholder="Tìm thơ, văn…" aria-label="Tìm kiếm">
   <button class="nb" id="aa" aria-label="Tùy chỉnh giao diện">Aa</button>
   <div class="pop" id="pop"><b>Giao diện</b><div class="seg" id="thb"><button data-v="light">Sáng</button><button data-v="dark">Tối</button></div><b>Cỡ chữ</b><div class="seg" id="szb"><button data-v="s">Nhỏ</button><button data-v="m">Vừa</button><button data-v="l">Lớn</button></div></div>
@@ -328,6 +331,12 @@ body.reading .head{min-height:var(--bh)!important}
   <p class="meta" id="cgMeta"></p>
   <p class="cintro" id="cgIntro"></p>
   <div id="cgList"></div>
+</article></main>
+<main class="wrap" id="ag" hidden><article class="read">
+  <p class="crumb"><a href="#">‹ Trang chủ</a></p>
+  <h1 id="agTitle">Tất cả</h1>
+  <h2 class="agh" id="agCh">Chùm thơ, tập truyện, ký</h2><div class="cgrid" id="agCols"></div>
+  <h2 class="agh" id="agPh"></h2><div id="agList"></div>
 </article></main>
 <footer class="foot"><span id="footer"></span><button class="link" id="fbBtn" hidden>Gửi góp ý</button></footer>
 
@@ -553,7 +562,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
   const TH = () => localStorage.getItem("th") === "dark" ? "dark" : "light", SZ = () => localStorage.getItem("sz") || "m";
   const isDark = () => TH() === "dark";
   let S = { ...DEFAULTS }, posts = [];
-  const root = document.documentElement, home = $(".cols").parentElement, pg = $("#pg"), cg = $("#cg");
+  const root = document.documentElement, home = $(".cols").parentElement, pg = $("#pg"), cg = $("#cg"), ag = $("#ag");
   const cols = () => S.collections || [];
   function paint() {
     applySettings({ ...S, size: S.size + { s: -2, m: 0, l: 3 }[SZ()] });
@@ -579,6 +588,13 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     d.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); d.click(); } };
     return d;
   };
+  function showAll() {
+    document.title = "Tất cả – Những con chữ";
+    const cs = cols().filter(c => posts.some(p => p.chum == c.id));
+    $("#agCh").hidden = !cs.length; $("#agCols").replaceChildren(...cs.map(colCard));
+    $("#agPh").textContent = "Tất cả bài (" + posts.length + ")";
+    $("#agList").replaceChildren(...byNew().map(p => row(p)));
+  }
   function showCol(c) {
     const ps = posts.filter(p => p.chum == c.id).sort((a, b) => a.created - b.created);
     document.title = c.name + " – Những con chữ";
@@ -779,8 +795,10 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
   function route() {
     const h = location.hash.match(/^#bai-(.+)/), p = h && posts.find(x => x.id == h[1]), same = p && !pg.hidden && cur == p.id;
     const hc = location.hash.match(/^#chum-(.+)/), c = !p && hc && cols().find(x => x.id == hc[1]);
-    pg.hidden = !p; cg.hidden = !c; home.hidden = !!(p || c); document.body.classList.toggle("reading", !!(p || c));
+    const ha = !p && !c && location.hash === "#tat-ca";
+    pg.hidden = !p; cg.hidden = !c; ag.hidden = !ha; home.hidden = !!(p || c || ha); document.body.classList.toggle("reading", !!(p || c || ha));
     if (p) { if (!same) { showPost(p); scrollTo({ top: 0, behavior: "instant" }); } }
+    else if (ha) { cur = null; showAll(); scrollTo({ top: 0, behavior: "instant" }); }
     else if (c) { cur = null; showCol(c); scrollTo({ top: 0, behavior: "instant" }); }
     else { cur = null; document.title = "Những con chữ"; render(); requestAnimationFrame(() => scrollTo({ top: homeY, behavior: "instant" })); }
   }
