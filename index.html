@@ -282,6 +282,15 @@ body.reading .head{min-height:var(--bh)!important}
 body.reading .head{min-height:var(--bh)!important}
 }
 @media(max-width:700px){#feat{grid-template-columns:1fr}}
+#about{text-align:justify;text-justify:inter-word}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.ccard{cursor:pointer;text-align:center;padding:18px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--gold) 70%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--card) 70%,#fff),var(--card));transition:transform .2s,box-shadow .2s}
+.ccard:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.14)}
+.ccard h3{margin:4px 0;font:700 1.55rem/1.2 "Dancing Script",cursive;color:var(--ink)}
+.ccard small{display:block;opacity:.75}.ccard .ctype{color:var(--seal);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem;opacity:1}
+#cgTitle{font:700 clamp(2rem,5vw,2.8rem)/1.15 "Dancing Script",cursive;text-align:center;margin:8px 0 0}
+.cintro{max-width:62ch;margin:0 auto 18px;text-align:justify;font-style:italic;opacity:.9}
+#cgList .li{animation:none}
 </style>
 </head>
 <body>
@@ -295,13 +304,14 @@ body.reading .head{min-height:var(--bh)!important}
 <main class="wrap"><div class="cols"><div>
   <div class="grid" id="feat"></div>
   <section class="box" id="lbox"><h2 id="lt">Mới nhất</h2><div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>
+  <section class="box" id="cbox" hidden><h2>Tuyển tập</h2><div class="cgrid" id="cgrid"></div></section>
   <p id="empty" hidden>Chưa có bài viết nào. Mời bạn quay lại sau.</p>
 </div><aside>
   <section class="box" id="topbox"><h2>Xem nhiều nhất</h2><div id="top"></div></section>
   <section class="box"><h2>Giới thiệu</h2><p id="about"></p></section>
 </aside></div></main>
 <main class="wrap" id="pg" hidden><article class="read">
-  <p class="crumb"><a href="#">‹ Trang chủ</a></p>
+  <p class="crumb"><a href="#">‹ Trang chủ</a><span id="rCol"></span></p>
   <h1 id="rTitle"></h1>
   <p class="meta"><span id="rDate"></span><span class="views"> · <span id="rViews"></span></span></p>
   <div class="rimg pimg" id="rImg"></div>
@@ -311,6 +321,13 @@ body.reading .head{min-height:var(--bh)!important}
     <form id="cf"><label for="cN">Tên của bạn (bắt buộc)</label><input id="cN" type="text" required maxlength="60" autocomplete="name">
     <label for="cT">Bình luận</label><textarea id="cT" required maxlength="1000"></textarea>
     <p class="row"><button class="btn">Gửi bình luận</button></p></form></section>
+</article></main>
+<main class="wrap" id="cg" hidden><article class="read">
+  <p class="crumb"><a href="#">‹ Trang chủ</a></p>
+  <h1 id="cgTitle"></h1>
+  <p class="meta" id="cgMeta"></p>
+  <p class="cintro" id="cgIntro"></p>
+  <div id="cgList"></div>
 </article></main>
 <footer class="foot"><span id="footer"></span><button class="link" id="fbBtn" hidden>Gửi góp ý</button></footer>
 
@@ -341,7 +358,7 @@ const DEFAULTS = {
   title: "Nguyễn Thái Hoàng", tagline: "mỗi chữ viết ra là mỗi tấm lòng được gửi gắm",
   desc: "Nơi lưu giữ thơ và văn của Nguyễn Thái Hoàng", footer: "© Nguyễn Thái Hoàng", banner: "",
   bg: "#f6f1e3", card: "#b9c0b5", ink: "#1f2a24", accent: "#4f6b52",
-  font: "Lora", size: 18, showViews: true, allowFeedback: true
+  font: "Lora", size: 18, showViews: true, allowFeedback: true, collections: []
 };
 const $ = s => document.querySelector(s);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -536,7 +553,8 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
   const TH = () => localStorage.getItem("th") === "dark" ? "dark" : "light", SZ = () => localStorage.getItem("sz") || "m";
   const isDark = () => TH() === "dark";
   let S = { ...DEFAULTS }, posts = [];
-  const root = document.documentElement, home = $(".cols").parentElement, pg = $("#pg");
+  const root = document.documentElement, home = $(".cols").parentElement, pg = $("#pg"), cg = $("#cg");
+  const cols = () => S.collections || [];
   function paint() {
     applySettings({ ...S, size: S.size + { s: -2, m: 0, l: 3 }[SZ()] });
     if (!pg.hidden) { fit(); if (document.fonts) document.fonts.ready.then(fit); }
@@ -554,6 +572,20 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); r.click(); } };
     return r;
   };
+  const colCard = c => {
+    const d = el("div", "ccard"); d.tabIndex = 0; d.setAttribute("role", "button");
+    d.append(el("small", "ctype", c.type || "Tuyển tập"), el("h3", 0, c.name), el("small", "cn", posts.filter(p => p.chum == c.id).length + " bài"));
+    d.onclick = () => { homeY = scrollY; location.hash = "#chum-" + c.id; };
+    d.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); d.click(); } };
+    return d;
+  };
+  function showCol(c) {
+    const ps = posts.filter(p => p.chum == c.id).sort((a, b) => a.created - b.created);
+    document.title = c.name + " – Những con chữ";
+    $("#cgTitle").textContent = c.name; $("#cgMeta").textContent = (c.type || "Tuyển tập") + " · " + ps.length + " bài";
+    const it = $("#cgIntro"); it.textContent = c.intro || ""; it.hidden = !c.intro;
+    $("#cgList").replaceChildren(...ps.map(p => row(p)));
+  }
   function render() {
     const q = norm($("#q").value.trim()), all = sortPosts(byNew()), feat = $("#feat"), list = $("#list");
     feat.replaceChildren(); list.replaceChildren();
@@ -566,9 +598,10 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     } else {
       $("#lt").textContent = "Mới nhất";
       let prev = 0;
-      all.forEach(p => { prev = +p.bg || (prev ? 3 - prev : 1); const c = cardEl(p, true, prev); c.onclick = () => openPost(p); feat.append(c); });
-      byNew().filter(p => Date.now() - p.created <= 5 * 864e5).forEach(p => list.append(row(p)));
+      all.slice(0, 12).forEach(p => { prev = +p.bg || (prev ? 3 - prev : 1); const c = cardEl(p, true, prev); c.onclick = () => openPost(p); feat.append(c); });
     }
+    const cs = q ? [] : cols().filter(c => posts.some(p => p.chum == c.id));
+    $("#cbox").hidden = !cs.length; $("#cgrid").replaceChildren(...cs.map(colCard));
     $("#lbox").hidden = !list.children.length;
     const total = posts.reduce((n, p) => n + (p.views || 0), 0);
     $("#about").textContent = S.desc; $("#topbox").hidden = !S.showViews || !posts.length;
@@ -727,7 +760,8 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     const sp = el("span"); sp.append(el("i", "q", "“"), ls.join("\n")); v.replaceChildren(sp); v.onclick = () => openPost(p);
   }
   function showPost(p) {
-    const ord = byNew(), i = ord.findIndex(x => x.id == p.id); cur = p.id;
+    const col = cols().find(c => c.id == p.chum), ord = col ? byNew().filter(x => x.chum == col.id) : byNew(), i = ord.findIndex(x => x.id == p.id); cur = p.id;
+    const rc = $("#rCol"); rc.replaceChildren(); if (col) { const a = el("a", 0, (col.type || "Tuyển tập") + ": " + col.name); a.href = "#chum-" + col.id; rc.append(" · ", a); }
     document.title = p.title + " – Những con chữ";
     $("#rTitle").textContent = p.title; $("#rAuthor").textContent = p.author || "Thái Hoàng";
     $("#rDate").textContent = new Date(p.created).toLocaleDateString("vi-VN");
@@ -744,8 +778,10 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
   }
   function route() {
     const h = location.hash.match(/^#bai-(.+)/), p = h && posts.find(x => x.id == h[1]), same = p && !pg.hidden && cur == p.id;
-    pg.hidden = !p; home.hidden = !!p; document.body.classList.toggle("reading", !!p);
+    const hc = location.hash.match(/^#chum-(.+)/), c = !p && hc && cols().find(x => x.id == hc[1]);
+    pg.hidden = !p; cg.hidden = !c; home.hidden = !!(p || c); document.body.classList.toggle("reading", !!(p || c));
     if (p) { if (!same) { showPost(p); scrollTo({ top: 0, behavior: "instant" }); } }
+    else if (c) { cur = null; showCol(c); scrollTo({ top: 0, behavior: "instant" }); }
     else { cur = null; document.title = "Những con chữ"; render(); requestAnimationFrame(() => scrollTo({ top: homeY, behavior: "instant" })); }
   }
   addEventListener("hashchange", route);
@@ -798,7 +834,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
       db.collection("site").doc("settings").onSnapshot(d => { if (!d.exists && d.metadata.fromCache) return; sSet = d.data() || {}; go(); }, fail);
       db.collection("posts").orderBy("created", "desc").onSnapshot(q => {
         if (q.empty && q.metadata.fromCache) return;
-        const a = rows(q), g = JSON.stringify(a.map(p => [p.id, p.title, p.intro, p.content, p.pinned, p.hasImg, p.created]));
+        const a = rows(q), g = JSON.stringify(a.map(p => [p.id, p.title, p.intro, p.content, p.pinned, p.hasImg, p.created, p.chum]));
         if (sPosts && g === sig) { a.forEach(n => { const o = sPosts.find(x => x.id === n.id); if (o) o.views = n.views; }); return; }
         sig = g; sPosts = a; go();
       }, fail);
