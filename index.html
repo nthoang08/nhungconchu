@@ -593,9 +593,21 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     const src = document.createElement("div"), out = document.createElement("div");
     src.innerHTML = html;
     let line = null, chain = [], tag = "div", pend = 0;
+    const trim = n => {
+      let c = n.lastChild;
+      while (c) {
+        const p = c.previousSibling;
+        if (c.nodeType === 3) { c.data = c.data.replace(/[ \u00a0]+$/, ""); if (c.data) return true; c.remove(); }
+        else if (c.classList && c.classList.contains("gp")) c.remove();
+        else { if (trim(c)) return true; if (!c.childNodes.length) c.remove(); }
+        c = p;
+      }
+      return false;
+    };
     const flush = () => {
       pend = 0;
       if (!line) return;
+      trim(line);
       if (!line.textContent.trim()) line.replaceChildren(document.createElement("br"));
       out.appendChild(line); line = null;
     };
@@ -614,8 +626,11 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
           c.textContent.replace(/\u00a0/g, " ").split("\n").forEach((t, i) => {
             if (i) { if (!line) line = document.createElement(tag); flush(); }
             if (!line) { const m = /^[ \t]+/.exec(t); if (m) { pend += m[0].replace(/\t/g, "    ").length; t = t.slice(m[0].length); } }
-            t = t.replace(/ {2,}/g, x => "\u00a0".repeat(x.length - 1) + " ");
-            if (t) put(document.createTextNode(t));
+            t.split(/( {2,})/).forEach(x => {
+              if (!x) return;
+              if (/^ {2,}$/.test(x)) { if (!line) return; const g = document.createElement("span"); g.className = "gp"; g.textContent = "\u00a0".repeat(x.length - 1); put(g); put(document.createTextNode(" ")); }
+              else put(document.createTextNode(x));
+            });
           });
         } else if (c.tagName === "BR") { if (!line) line = document.createElement(tag); flush(); }
         else if (/^(DIV|P|H2|H3|BLOCKQUOTE|UL|OL|LI)$/.test(c.tagName)) {
@@ -665,7 +680,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     if (b.classList.contains("prose") || !pm || pg.hidden) return;
     pm.style.marginLeft = "";
     pm.querySelectorAll("span.hg").forEach(x => x.remove());
-    pm.querySelectorAll("span.ind").forEach(x => x.style.cssText = "");
+    pm.querySelectorAll("span.ind,span.gp").forEach(x => { x.style.cssText = ""; if (x.dataset.n) { x.textContent = x.dataset.n; delete x.dataset.n; } });
     pm.querySelectorAll("br.wr").forEach(x => x.replaceWith(" "));
     pm.normalize();
     const lines = [...pm.children].filter(d => !/^H[23]$/.test(d.tagName) && d.textContent.trim());
@@ -674,7 +689,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     const inds = [...pm.querySelectorAll("span.ind")];
     if (inds.length) {
       const nat = inds.map(i => i.getBoundingClientRect().width), f = Math.min(1, W * .4 / Math.max(...nat));
-      if (f < 1) inds.forEach((i, k) => { i.style.cssText = "display:inline-block;overflow:hidden;white-space:nowrap;height:1px;vertical-align:baseline;width:" + (nat[k] * f) + "px"; });
+      if (f < 1) inds.forEach((i, k) => { i.dataset.n = i.textContent; i.textContent = ""; i.style.cssText = "display:inline-block;overflow:hidden;white-space:nowrap;height:1px;vertical-align:baseline;width:" + (nat[k] * f) + "px"; });
     }
     const hasInd = d => d.firstElementChild && d.firstElementChild.classList.contains("ind");
     const r = document.createRange();
@@ -686,7 +701,19 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     const iw = lines.filter(hasInd).map(d => { r.selectNodeContents(d); return r.getBoundingClientRect().width; }).filter(w => w <= W);
     if (iw.length) mL = Math.max(0, Math.min(mL, Math.floor(W - Math.max(...iw))));
     pm.style.marginLeft = mL + "px";
-    lines.forEach(d => { const cs = getComputedStyle(d); wrapLine(d, d.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); });
+    lines.forEach(d => {
+      const cs = getComputedStyle(d), av = d.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const gaps = [...d.querySelectorAll(".gp")];
+      if (gaps.length) {
+        /* khoảng trống giữa dòng: nếu dòng không đủ chỗ thì thu hẹp khoảng trống trước, chưa đủ mới ngắt dòng */
+        r.selectNodeContents(d); const w = r.getBoundingClientRect().width;
+        if (w > av + .5) {
+          const nat = gaps.map(g => g.getBoundingClientRect().width), tot = nat.reduce((a, b) => a + b, 0), ex = w - av;
+          gaps.forEach((g, i) => { const one = nat[i] / g.textContent.length, nw = Math.max(one, nat[i] - ex * nat[i] / tot); g.dataset.n = g.textContent; g.textContent = ""; g.style.cssText = "display:inline-block;overflow:hidden;white-space:nowrap;height:1px;vertical-align:baseline;width:" + nw + "px"; });
+        }
+      }
+      wrapLine(d, av);
+    });
   }
   addEventListener("resize", fit);
   const RV = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); RV.unobserve(e.target); } }), { threshold: .1 });
