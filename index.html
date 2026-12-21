@@ -630,7 +630,8 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
       let prev = 0;
       all.slice(0, 6).forEach(p => { prev = +p.bg || (prev ? 3 - prev : 1); const c = cardEl(p, true, prev, cols().find(x => x.id == p.chum)); c.onclick = () => openPost(p); feat.append(c); });
     }
-    const cs = q ? [] : cols().filter(c => posts.some(p => p.chum == c.id));
+    const colViews = c => posts.reduce((n, p) => p.chum == c.id ? n + (p.views || 0) : n, 0), TOP_COLS = 4;
+    const cs = q ? [] : cols().filter(c => posts.some(p => p.chum == c.id)).sort((a, b) => colViews(b) - colViews(a)).slice(0, TOP_COLS);
     $("#cbox").hidden = !cs.length; $("#cgrid").replaceChildren(...cs.map(colCard));
     $("#lbox").hidden = !list.children.length;
     const total = posts.reduce((n, p) => n + (p.views || 0), 0);
