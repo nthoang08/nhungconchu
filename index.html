@@ -46,6 +46,9 @@ dialog::backdrop{background:rgba(25,32,26,.55)}
 .x{float:right;font-size:1.8rem;line-height:1;background:none;border:0;cursor:pointer;color:var(--ink);padding:4px 8px}
 dialog h2{margin:0 0 8px;font:700 1.9rem "Dancing Script",cursive}
 #rTitle{font:700 clamp(2rem,5vw,2.8rem)/1.15 "Dancing Script",cursive;text-align:center;margin:8px 0 0}
+#rIntro{width:55%;margin:0 4% 22px auto;text-align:right;font-size:.85rem;line-height:1.6;font-style:italic;opacity:.75;white-space:pre-line}
+@media(max-width:600px){#rIntro{width:75%}}
+body:not(.no-views) .meta .views{display:inline;margin:0;font-size:inherit;opacity:1}
 .meta{text-align:center;opacity:.7;margin:4px 0 14px;font-size:.9rem}
 .rimg{aspect-ratio:16/9;border-radius:10px;margin:0 0 22px}
 #rBody{font-family:"ThoCa",var(--body),Georgia,serif;font-size:var(--read);line-height:1.9;margin:0 auto;overflow-x:auto}
@@ -368,6 +371,7 @@ body.reading .head{min-height:var(--bh)!important}
   <p class="crumb"><a href="#">‹ Trang chủ</a><span id="rCol"></span></p>
   <h1 id="rTitle"></h1>
   <p class="meta"><span id="rDate"></span><span class="views"> · <span id="rViews"></span></span></p>
+  <p id="rIntro" hidden></p>
   <div class="rimg pimg" id="rImg"></div>
   <div id="rBody"></div><div class="seal" id="rAuthor"></div>
   <div class="pn"><button type="button" class="btn ghost" id="pv">‹ Bài trước</button><button type="button" class="btn ghost" id="cp">Sao chép liên kết</button><button type="button" class="btn ghost" id="nx">Bài sau ›</button></div>
@@ -834,7 +838,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     const col = cols().find(c => c.id == p.chum), ord = col ? byNew().filter(x => x.chum == col.id) : byNew(), i = ord.findIndex(x => x.id == p.id); cur = p.id;
     const rc = $("#rCol"); rc.replaceChildren(); if (col) { const a = el("a", 0, (col.type || "Tuyển tập") + ": " + col.name); a.href = "#chum-" + col.id; rc.append(" · ", a); }
     document.title = p.title + " – Những con chữ";
-    $("#rTitle").textContent = p.title; $("#rAuthor").textContent = p.author || "Thái Hoàng";
+    $("#rTitle").textContent = p.title; const ri = $("#rIntro"); ri.textContent = (p.intro || "").trim(); ri.hidden = !ri.textContent; $("#rAuthor").textContent = p.author || "Thái Hoàng";
     $("#rDate").textContent = new Date(p.created).toLocaleDateString("vi-VN");
     const im = $("#rImg"), pid = p.id; im.dataset.pid = pid; im.style.display = p.img || p.hasImg ? "" : "none"; im.style.backgroundImage = p.img ? 'url("' + p.img + '")' : "";
     if (!p.img && p.hasImg) Data.img(p).then(u => { if (u && im.dataset.pid == pid) im.style.backgroundImage = 'url("' + u + '")'; });
