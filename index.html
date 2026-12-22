@@ -840,7 +840,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
     if (!p.img && p.hasImg) Data.img(p).then(u => { if (u && im.dataset.pid == pid) im.style.backgroundImage = 'url("' + u + '")'; });
     const prose = (p.content || "").startsWith("<!--van-->"), bd = $("#rBody");
     bd.className = prose ? "prose" : ""; bd.innerHTML = prose ? sanitize(toHtml(p.content)) : '<div class="pm">' + poemLines(sanitize(toHtml(p.content))) + "</div>"; fit(); reveal(bd); if (document.fonts) document.fonts.load("1em ThoCa").then(fit);
-    if (!sessionStorage.getItem("v" + p.id)) { sessionStorage.setItem("v" + p.id, 1); p.views = (p.views || 0) + 1; Data.view(p.id).catch(() => {}); }
+    p.views = (p.views || 0) + 1; Data.view(p.id).catch(() => {});
     $("#rViews").textContent = (p.views || 0) + " lượt xem";
     $("#pv").disabled = !ord[i + 1]; $("#nx").disabled = i < 1;
     $("#pv").onclick = () => openPost(ord[i + 1]); $("#nx").onclick = () => openPost(ord[i - 1]);
