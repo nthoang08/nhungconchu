@@ -447,6 +447,7 @@ if (!DEMO && window.firebase) {
 const rows = q => q.docs.map(d => ({ id: d.id, ...d.data() }));
 const imgCache = new Map();
 
+const dayKey = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 const Data = {
   async list(c) {
     if (DEMO) return L.get(c).sort((a, b) => b.created - a.created);
@@ -489,8 +490,10 @@ const Data = {
     }
   },
   async view(id) {
-    if (DEMO) { const a = L.get("posts"), p = a.find(x => x.id == id); if (p) { p.views = (p.views || 0) + 1; L.put("posts", a); } return; }
-    await db.collection("posts").doc(id).update({ views: firebase.firestore.FieldValue.increment(1) });
+    if (DEMO) { const a = L.get("posts"), p = a.find(x => x.id == id); if (p) { p.views = (p.views || 0) + 1; L.put("posts", a); const s = JSON.parse(localStorage.getItem("stats") || "{}"), d = s[dayKey(Date.now())] ||= { total: 0, p: {} }; d.total++; d.p[id] = (d.p[id] || 0) + 1; localStorage.setItem("stats", JSON.stringify(s)); } return; }
+    const one = firebase.firestore.FieldValue.increment(1);
+    db.collection("stats").doc(dayKey(Date.now())).set({ total: one, p: { [id]: one } }, { merge: true }).catch(() => {});
+    await db.collection("posts").doc(id).update({ views: one });
   },
   async settings() {
     let s = {};
