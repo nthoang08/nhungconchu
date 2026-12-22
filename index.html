@@ -721,7 +721,7 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
       return r.getBoundingClientRect().width;
     };
     const cuts = []; let from = null, k = 0;
-    const lim = () => from ? avail - hangW : avail;
+    const lim = () => from ? Math.min(avail - hangW, avail * .8) : avail; /* phần xuống dòng chừa ít nhất 20% bên trái */
     while (width(from) > lim() + .5) {
       const rest = width(from), L = lim(), target = Math.min(rest * .65, L);
       let best = -1, score = Infinity;
@@ -733,10 +733,12 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-clos
       if (best < 0) break;
       cuts.push(spots[best]); from = spots[best]; k = best + 1;
     }
+    /* đo trước bề ngang từng phần xuống dòng để đẩy sát lề phải */
+    const pads = cuts.map((c, i) => Math.max(hangW, Math.floor(avail - width(c, cuts[i + 1]) - 4)));
     for (let c = cuts.length - 1; c >= 0; c--) {
       const tail = cuts[c].n.splitText(cuts[c].i); tail.deleteData(0, 1);
       const br = document.createElement("br"); br.className = "wr";
-      if (hangW) { const hg = document.createElement("span"); hg.className = "hg"; hg.style.cssText = "display:inline-block;height:1px;width:" + hangW + "px"; tail.before(br, hg); } else tail.before(br);
+      if (pads[c] > 0) { const hg = document.createElement("span"); hg.className = "hg"; hg.style.cssText = "display:inline-block;height:1px;width:" + pads[c] + "px"; tail.before(br, hg); } else tail.before(br);
     }
   }
   function fit() {
